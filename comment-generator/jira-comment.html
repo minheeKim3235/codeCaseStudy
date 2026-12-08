@@ -1,1 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지라 댓글 폼</title>
+  <style>
+    :root {--primary: 44, 179, 197}
+    * {margin:0;padding:0;box-sizing:border-box;font-size:inherit;font-family:inherit}
+    body {font-size:14px;font-family:'Malgun Gothic', 'Nanum Gothic', Arial, Helvetica, sans-serif}
+    .form-wrap {width:360px;max-height:100vh;overflow-y:auto;padding:20px;}
+    .form-wrap::-webkit-scrollbar {width:8px;background-color:#f7f7f7}
+    .form-wrap::-webkit-scrollbar-thumb {border-radius:10px;background-color:rgba(var(--primary),.3)}
+    .form-wrap::-webkit-scrollbar-track {background-color:#f7f7f7}
+    .form-wrap fieldset {border:0;margin-bottom:20px}
+    .form-wrap legend {font-weight:bold}
+    h1 {margin-bottom:20px;color:rgb(var(--primary));font-size:26px;font-weight:700}
+    label {display:flex;align-items:center;gap:4px}
+    input[type="text"], textarea {margin:5px 0;padding:5px 10px;font-size:13px;border:1px solid #ddd;background:#f7f7f7;border-radius:4px}
+    input[type="text"].is-invalid, textarea.is-invalid {border-color:#f00}
+    input[type="text"] {display:block;width:100%;}
+    textarea {display:block;width:100%;min-height:70px}
+    .actions {display:flex;align-items:center;gap:4px;}
+    .wrapper {display:flex;height:100vh;box-sizing:border-box}
+    .wrapper > div {flex: 1 1 50%;}
+    .preview-wrap {display:flex;flex-direction:column;align-items:center;background:#f7f7f7;border-left:1px solid #ddd;padding:30px;height:100%;}
+    [class^="btn-"] {display:inline-block;padding:10px 20px;color:white;border:none;background:rgb(var(--primary));border-radius:4px;cursor:pointer}
+    .btn-reset {background:#aaa}
+    .btn-copy {display:flex;align-items:center;padding:5px 10px 10px;line-height:100%;color:#333;background-color:#fff;border: 1px solid #ddd}
+    .comment-preview, .comment-render {padding:30px;margin:10px 0;background:#fff;border:1px solid #ddd;width:100%;border-radius:8px;height:100%;max-height:100%;overflow-y:auto}
+    .input-block {margin-top:8px}
+    .list {display:none}
+    .list-wrap {display:none}
+    .deploy-contents {display:none;color:red}
+    .deploy-contents.visible {display:inline-block}
+    .go-link {font-size:12px;display:inline-block;padding:5px 10px;text-decoration:none;border:1px solid #ddd;border-radius:4px;color:#555}
+    .go-link:hover {background:#f9f9f9}
+    .block-title {display:flex}
+    [class$="input-btn"] {position:relative;margin-left:auto;padding:0;background:rgb(var(--primary));width:24px;height:24px;border:none;border-radius:50%;outline:none;appearance:none;cursor:pointer}
+    [class$="btn-"]::hover, [class$="input-btn"]::hover {filter:brightness(0.9) saturate(1) contrast(1.35)}
+    [class$="btn-"]::active, [class$="input-btn"]::active {filter:brightness(0.85) saturate(1) contrast(1.35);transform:translateY(2px)}
+    [class$="input-btn"]::before,
+    [class$="input-btn"]::after {position:absolute;left: 50%;top:50%;content:'';display:block;background:#fff;transform:translate(-50%, -50%)}
+    [class$="input-btn"]::before {width:10px;height:2px}
+    [class$="input-btn"]::after {width:2px;height:10px}
+    .remove-input-btn {position:absolute;right:0;top:calc(50% - 12px);background:#aaa}
+    .remove-input-btn::after {display:none}
+    .added {position:relative;padding-right:30px}
+    .text12 {font-size:12px;font-weight:700;color:#777}
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <form action="" id="comment-form" class="form-wrap">
+      <fieldset>
+        <legend>확인경로</legend>
+        <label for="textarea-link-pc">pc</label>
+        <textarea name="" id="textarea-link-pc" placeholder="여러 줄의 링크를 입력하세요(한 줄에 하나씩)"></textarea>
+        <label for="textarea-link-mobile">mobile</label>
+        <textarea name="" id="textarea-link-mobile" placeholder="여러 줄의 링크를 입력하세요(한 줄에 하나씩)"></textarea>
+      </fieldset>
+      <fieldset>
+        <legend>CMS 반영목록</legend>
+        <div class="block-title" data-type="css">
+          <label for="">css</label>
+          <button type="button" class="add-input-btn"></button>
+        </div>
+        <div class="block-container">
+          <div class="input-block" data-type="css">
+            <input type="text" value="리소스 관리 > 리소스 파일 > " data-initial="리소스 관리 > 리소스 파일 > ">
+            <textarea placeholder="css 반영 목록을 입력하세요"></textarea>
+          </div>
+        </div>
+        <div class="block-title" data-type="img">
+          <label for="">image</label>
+          <button type="button" class="add-input-btn"></button>
+        </div>
+        <div class="block-container">
+          <div class="input-block" data-type="img">
+            <input type="text" value="리소스 관리 > 미디어 자료 > " data-initial="리소스 관리 > 미디어 자료 > ">
+            <textarea name="" id="" placeholder="이미지 반영 목록을 입력하세요"></textarea>
+          </div>
+        </div>
+        <div class="block-title" data-type="docs">
+          <label for="">HTML</label>
+          <button type="button" class="add-input-btn"></button>
+        </div>
+        <div class="block-container">
+          <div class="input-block" data-type="docs">
+            <input type="text" value="문서작업 > " data-initial="문서작업 > ">
+            <textarea name="" id="" placeholder="문서 반영 목록을 입력하세요"></textarea>
+            <label class="text12">
+              <input type="checkbox" class="toggle-docs-deploy">컨텐츠 소스 배포</input>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>SVN 반영목록</legend>
+        <label for="textarea-svn-docs">
+          <textarea id="textarea-svn-docs" placeholder="SVN 반영 목록을 입력하세요"></textarea>
+        </label>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="btn-generate">댓글 생성</button>
+        <button type="button" class="btn-reset">초기화</button>
+      </div>
+    </form>
+    <div class="preview-wrap">
+      <h1>Jira Comment Format</h1>
+      <button type="button" class="btn-copy">copy</button>
+      <div class="comment-preview" id="comment-preview">
+        <p>@PL, 퍼블리싱 검토부탁드립니다</p>
+        <p>&nbsp;</p>
+        <p>&nbsp;</p>
+        <section class="list path-list">
+          <p><strong style="background-color:#ffcccc">##확인경로##</strong></p>
+          <div class="list-wrap">
+            <p class="title"><strong>pc</strong></p>
+            <p id="view-link-pc"></p>
+          </div>
+          <div class="list-wrap">
+            <p class="title"><strong>mobile</strong></p>
+            <p id="view-link-mobile"></p>
+          </div>
+        </section>
+        <section class="list cms-list">
+          <p>&nbsp;</p>
+          <p>&nbsp;</p>
+          <p><strong style="background-color:#ffcccc">##CMS 반영목록##</strong></p>
+          <p class="list-wrap">
+            <strong class="title">CSS</strong><br />
+            <span id="view-resource-css"></span>
+          </p>
+          <p class="list-wrap">
+            <strong class="title">이미지</strong><br />
+            <span id="view-resource-img"></span>
+          </p>
+          <p class="list-wrap">
+            <strong class="title">HTML</strong><br />
+            <span id="view-resource-docs"></span>
+          </p>
+        </section>
+        <section class="list">
+          <p>&nbsp;</p>
+          <p>&nbsp;</p>
+          <p><strong style="background-color:#ffff99">##SVN 반영목록##</strong></p>
+          <p class="list-wrap">
+            <span id="view-svn-docs"></span>
+          </p>
+        </section>
+      </div>
+      <div id="comment-render" class="comment-render" style="display:none;">
 
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('comment-form');
+    const preview = document.getElementById('comment-preview');
+    const commentRender = document.getElementById('comment-render');
+    const toggleContents = document.getElementById('toggle-contents');
+    const deployContents = document.querySelectorAll('.deploy-contents');
+    const reset = document.querySelector('.btn-reset');
+    let defaultHTML = preview.innerHTML;
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+
+      if (!validateResourceInputs()) return
+
+      preview.style.display = 'block';
+
+      // 리스트 생성
+      createList('link', 'pc');
+      createList('link', 'mobile');
+      createResourceList({type: 'css', titleSelector: '#view-resource-css'});
+      createResourceList({type: 'img', titleSelector: '#view-resource-img'});
+      createResourceList({type: 'docs', titleSelector: '#view-resource-docs'});
+      createList('svn', 'docs');
+
+      // 리스트 한 줄 띄우기
+      const sections = document.querySelectorAll('.list');
+      sections.forEach(section => {
+        section.querySelectorAll('.blank').forEach(p => p.remove());
+        const createLists = Array.from(section.querySelectorAll('.list-wrap')).filter(list => list.offsetParent !== null);
+
+        if (createLists.length > 1) {
+          createLists.forEach((li, i) => {
+            const p = document.createElement('p');
+            p.className = 'blank';
+            p.innerHTML = '&nbsp;';
+            if (i !== createLists.length - 1)  li.after(p);
+          })
+        }
+        if (createLists.length === 0) {
+          section.style.display = 'none';
+        }
+      })
+
+      // pc/mobile 타이틀 노출
+      const pathList = document.querySelectorAll('.path-list .list-wrap');
+      const visiblePath = Array.from(pathList).filter(list => list.offsetParent !== null);
+
+      if (visiblePath.length > 2) {
+        visiblePath.forEach((list, i) => {
+          const title = list.querySelector('.title');
+          if (title) {
+            title.style.display = 'none';
+          }
+        })
+      } else {
+        visiblePath.forEach((list, i) => {
+          const title = list.querySelector('.title');
+          if (title) {
+            title.style.display = 'block';
+          }
+        })
+      }
+
+      // cms 번호 달기
+      const cmsLists = document.querySelectorAll('.cms-list .list-wrap');
+      let visibleIndex = 1;
+      cmsLists.forEach(list => {
+        if (list.offsetParent !== null) {
+          const title = list.querySelector('.title');
+          if (title) {
+            title.textContent = title.textContent.replace(/^\d+\.\s*/, '')
+            title.textContent = `${visibleIndex}. ${title.textContent}`;
+            visibleIndex++;
+          }
+        }
+      })
+
+      requestAnimationFrame(() => {
+        const visibleParagraphs = Array.from(preview.querySelectorAll('p')).filter(p => {
+          const rect = p.getBoundingClientRect();
+          return (
+            p.offsetParent !== null &&
+            rect.width > 0 &&
+            rect.height > 0
+          )
+        });
+
+        let visibleHTML = '';
+        visibleParagraphs.forEach(p => {
+          visibleHTML += p.outerHTML + '\n';
+        });
+
+        commentRender.innerHTML = visibleHTML;
+        preview.style.display = 'none';
+        commentRender.style.display = 'block';
+      })
+    });
+
+    // 리스트 생성
+    const createList = (section, type, input = null) => {
+      console.log(section, type, input)
+      const listStr = document.getElementById(`textarea-${section}-${type}`);
+      const listView = document.getElementById(`view-${section}-${type}`);
+
+      if (input) {
+        const listPath = document.getElementById(`input-${section}-${type}`);
+        const listPathView = document.getElementById(`${input}-${section}-${type}`);
+        listPathView.innerHTML = "";
+        listPathView.innerHTML = listPath.value;
+      }
+
+      const lines = listStr.value.split('\n').filter(line => line.trim().length > 0);
+
+      listView.innerHTML = "";
+
+      if (lines.length > 0) {
+        listView.innerHTML = 
+          section === 'link'
+          ? convertTextWithLinks(listStr.value)
+          : convertSpaces(listStr.value);
+        const el = listView.closest('.list');
+        listView.closest('.list-wrap').style.display = "block";
+
+        if (el) el.style.display = "block";
+      } else {
+        listView.closest('.list-wrap').style.display = "none"
+      }
+    }
+
+    // 공백 변환
+    const convertSpaces = (text) => {
+      return text.replace(/ {2,}/g, match => '&nbsp;'.repeat(match.length)).replace(/\n/g, '<br>');
+    }
+
+    // 유효성 체크
+    const validateResourceInputs = () => {
+      const types = ['css', 'img', 'docs'];
+      let isValid = true;
+      let errorMessages = [];
+
+      types.forEach(type => {
+        const blocks = document.querySelectorAll(`.input-block[data-type="${type}"]`);
+        blocks.forEach((block, index) => {
+          const input = block.querySelector('input[type="text"]');
+          const textarea = block.querySelector('textarea');
+
+          input.classList.remove('is-invalid');
+          textarea.classList.remove('is-invalid');
+
+          const inputValue = input.value.trim();
+          const defaultValue = input.dataset.initial?.trim() || '';
+          const textareaValue = textarea.value.trim();
+          const inputChanged = inputValue !== defaultValue;
+          const hasTextarea = textareaValue.length > 0;
+
+          if (type === 'docs') {
+            const deployCheckbox = block.querySelector('.toggle-docs-deploy');
+
+            if (deployCheckbox?.checked && !textareaValue) {
+              isValid = false;
+              textarea.classList.add('is-invalid');
+              errorMessages.push(`HTML ${index + 1}: 컨텐츠 소스 배포 체크 시 반영 목록이 필요합니다.`);
+            }
+          }
+
+          if (hasTextarea && !inputChanged) {
+            isValid = false;
+            input.classList.add('is-invalid');
+            errorMessages.push(`${type} ${index + 1}: 경로가 변경되지 않았습니다.`);
+          }
+          if (inputChanged && !hasTextarea) {
+            isValid = false;
+            textarea.classList.add('is-invalid');
+            errorMessages.push(`${type} ${index + 1}: 반영 목록이 비어 있습니다.`);
+          }
+        })
+      });
+      if (!isValid) {}
+        return isValid
+    }
+
+    // 리셋
+    const resetForm = () => {
+      form.querySelectorAll('.added')?.forEach(el => el.remove());
+      form.querySelectorAll('input').forEach(input => {
+        const initial = input.getAttribute('data-initial')
+
+        if (initial !== null) {
+          input.value = initial
+        } else if (input.type === 'checkbox') {
+          input.checked = false
+        } else {
+          input.value = ''
+        }
+        input.classList.remove('is-invalid', 'is-valid')
+      })
+
+      form.querySelectorAll('textarea').forEach(textarea => {
+        textarea.value = ''
+        textarea.classList.remove('is-invalid')
+      })
+
+      commentRender.innerHTML = '';
+      preview.innerHTML = defaultHTML;
+      deployContents.forEach(el => el.classList.remove('visible'));
+      commentRender.style.display = 'none';
+      preview.style.display = 'block';
+    }
+
+    reset.addEventListener('click', resetForm);
+    
+    // 복사
+    const buttonCopy = document.querySelector('.btn-copy');
+
+    buttonCopy.addEventListener('click', () => {
+      const range = document.createRange()
+      range.selectNodeContents(commentRender)
+
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      try {
+        const successful = document.execCommand('copy')
+        if (successful) {
+          alert('복사되었습니다.')
+        } else {
+          alert('복사 실패')
+        }
+      } catch (err) {
+        alert('복사 도중 오류 발생')
+      }
+      selection.removeAllRanges();
+    })
+
+    // cms 리스트 생성
+    const createResourceList = ({type, titleSelector}) => {
+      const blocks = document.querySelectorAll(`.input-block[data-type=${type}]`);
+      const view = document.querySelector(titleSelector);
+      const wrap = view.closest('.list-wrap');
+      const section = wrap.closest('.list');
+
+      view.innerHTML = '';
+      let hasContent = false
+
+      blocks.forEach(block => {
+        const input = block.querySelector('input[type="text"]');
+        const textarea = block.querySelector('textarea');
+        const deployCheckbox = block.querySelector('.toggle-docs-deploy');
+
+        if (!textarea.value.trim()) return
+        
+        hasContent = true
+
+        // docs 블록 체크
+        view.insertAdjacentHTML('beforeend', `
+          <strong class="resource-path" style="color:#e67e22;">${input.value}</strong>&nbsp;&nbsp;&nbsp;${(type === 'docs' && deployCheckbox?.checked) ? `<strong class="deploy-contents visible"><<<컨텐츠 소스 배포 체크 필요</strong>` : ''}<br />
+          <span class="resource-items">${convertSpaces(textarea.value)}</span><br />
+        `)
+      })
+
+      if (hasContent) {
+        wrap.style.display = 'block';
+        section.style.display = 'block';
+      } else {
+        wrap.style.display = 'none';
+      }
+    }
+
+    // input-block 추가/삭제
+    document.addEventListener('click', e => {
+      if (!e.target.classList.contains('add-input-btn')) return
+
+      const titleBlock = e.target.closest('.block-title');
+      const type = titleBlock.dataset.type;
+      const container = titleBlock.nextElementSibling;
+
+      const originBlock = document.querySelector(`.input-block[data-type="${type}"]`);
+      if (!originBlock) return
+
+      const clone = originBlock.cloneNode(true);
+      clone.classList.add('added');
+
+      clone.querySelectorAll('textarea').forEach(t => t.value = '');
+      clone.querySelectorAll('input[type="text"]').forEach(i => {
+        i.value = i.dataset.initial || ''
+      })
+
+      clone.querySelectorAll('.toggle-docs-deploy').forEach(cb => cb.checked = false)
+
+      // remove 버튼 추가
+      if (!clone.querySelector('.remove-input-btn')) {
+        const removeBtn = document.createElement('button')
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-input-btn';
+        clone.appendChild(removeBtn)
+      }
+      container.appendChild(clone)
+    })
+
+    document.addEventListener('click', e => {
+      if (!e.target.classList.contains('remove-input-btn')) return;
+      const block = e.target.closest('.input-block');
+      if (block) block.remove();
+    })
+
+    // 컨텐츠 소스 배포 체크
+    const hasDocsContent = () => {
+      const blocks = document.querySelectorAll('.input-block[data-type="docs"]');
+
+      return Array.from(blocks).some(block => {
+        const textarea = block.querySelector('textarea');
+        return textarea.value.trim().length > 0;
+      })
+    }
+
+    // 링크 주소 변경
+    const convertTextWithLinks = (text) => {
+      return text.split('\n').map(line => {
+        let html = line.replace(/ {2, 1}/g, match => '&nbsap;'.repeat(match.length))
+
+        html = html.replace(/(https?:\/\/[^\s<]+)/gi, url => `<a href="${url}" target="_blank">${url}</a>`)
+        return html
+      })
+      .join('<br />')
+    }
+  </script>
+</body>
+</html>
