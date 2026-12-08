@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지라 댓글 폼</title>
+  <style>
+    :root {
+      --primary-rgb: 44, 179, 197;
+      --primary: rgb(var(--primary-rgb));
+      --gray: #aaa;
+      --border: #ddd;
+      --surface: #f7f7f7;
+      --danger: #f00;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font: 14px 'Malgun Gothic', 'Nanum Gothic', Arial, Helvetica, sans-serif; }
+    button, input, textarea { font: inherit; }
+
+    /* 레이아웃 */
+    .layout { display: flex; height: 100vh; }
+    .form-panel { flex: 0 0 360px; overflow-y: auto; padding: 20px; }
+    .preview-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px; background: var(--surface); border-left: 1px solid var(--border); }
+    .form-panel::-webkit-scrollbar { width: 8px; background: var(--surface); }
+    .form-panel::-webkit-scrollbar-thumb { border-radius: 10px; background: rgba(var(--primary-rgb), .3); }
+
+    /* 폼 */
+    fieldset { border: 0; margin-bottom: 20px; }
+    legend, .group-title { font-weight: bold; }
+    .field-label { display: block; }
+
+    input[type="text"], textarea { display: block; width: 100%; margin: 5px 0; padding: 5px 10px; font-size: 13px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+    textarea { min-height: 70px; resize: vertical; }
+    .is-invalid { border-color: var(--danger) !important; }
+
+    .group-header { display: flex; align-items: center; justify-content: space-between; }
+    .block { position: relative; margin-top: 8px; }
+    .block.is-added { padding-right: 30px; }
+    .check { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: #777; }
+
+    .errors { margin-bottom: 10px; padding-left: 18px; font-size: 12px; color: var(--danger); }
+    .actions { display: flex; gap: 4px; }
+
+    /* 버튼 */
+    .btn { padding: 10px 20px; color: #fff; background: var(--primary); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+    .btn-secondary { background: var(--gray); }
+    .btn-outline { padding: 5px 10px; color: #333; background: #fff; border-color: var(--border); }
+
+    .icon-btn { position: relative; flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: var(--primary); cursor: pointer; }
+    .icon-btn::before, .icon-btn::after { content: ''; position: absolute; top: 50%; left: 50%; width: 10px; height: 2px; background: #fff; transform: translate(-50%, -50%); }
+    .icon-btn::after { width: 2px; height: 10px; }
+    .icon-btn.is-remove { position: absolute; top: calc(50% - 12px); right: 0; background: var(--gray); }
+    .icon-btn.is-remove::after { display: none; }
+
+    .btn:hover:enabled, .icon-btn:hover { filter: brightness(.9) contrast(1.35); }
+    .btn:active:enabled, .icon-btn:active { filter: brightness(.85) contrast(1.35); }
+    .btn:disabled { opacity: .5; cursor: default; }
+
+    /* 미리보기 */
+    h1 { font-size: 26px; color: var(--primary); }
+    .preview { flex: 1; min-height: 0; width: 100%; overflow: auto; padding: 30px; background: #fff; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <form id="comment-form" class="form-panel" autocomplete="off" novalidate>
+      <fieldset>
+        <legend>확인경로</legend>
+        <label class="field-label" for="link-pc">pc</label>
+        <textarea id="link-pc" placeholder="여러 줄의 링크를 입력하세요(한 줄에 하나씩)"></textarea>
+        <label class="field-label" for="link-mobile">mobile</label>
+        <textarea id="link-mobile" placeholder="여러 줄의 링크를 입력하세요(한 줄에 하나씩)"></textarea>
+      </fieldset>
+
+      <fieldset id="cms-groups">
+        <legend>CMS 반영목록</legend>
+        <!-- CMS_TYPES 설정을 기준으로 생성 -->
+      </fieldset>
+
+      <fieldset>
+        <legend>SVN 반영목록</legend>
+        <textarea id="svn" aria-label="SVN 반영목록" placeholder="SVN 반영 목록을 입력하세요"></textarea>
+      </fieldset>
+
+      <ul id="errors" class="errors" role="alert" hidden></ul>
+
+      <div class="actions">
+        <button type="submit" class="btn">댓글 생성</button>
+        <button type="reset" class="btn btn-secondary">초기화</button>
+      </div>
+    </form>
+
+    <section class="preview-panel">
+      <h1>Jira Comment Format</h1>
+      <button type="button" id="copy-button" class="btn btn-outline" disabled>copy</button>
+      <div id="preview" class="preview"></div>
+    </section>
+  </main>
+
+  <template id="group-template">
+    <div class="group">
+      <div class="group-header">
+        <span class="group-title"></span>
+        <button type="button" class="icon-btn" data-action="add"></button>
+      </div>
+      <div class="blocks"></div>
+    </div>
+  </template>
+
+  <template id="block-template">
+    <div class="block">
+      <input type="text" class="path">
+      <textarea class="items"></textarea>
+      <label class="check"><input type="checkbox" class="deploy">컨텐츠 소스 배포</label>
+      <button type="button" class="icon-btn is-remove" data-action="remove"></button>
+    </div>
+  </template>
+
+  <script>
+    'use strict';
+
+    /* ---------- 설정 ---------- */
+    const GREETING = '@PL, 퍼블리싱 검토부탁드립니다';
+    const SVN_PLACEHOLDER = 'SVN 반영 목록을 입력하세요';
+    const CMS_TYPES = [
+      { key: 'css',  label: 'css',   title: 'CSS',    basePath: '리소스 관리 > 리소스 파일 > ', placeholder: 'css 반영 목록을 입력하세요' },
+      { key: 'img',  label: 'image', title: '이미지', basePath: '리소스 관리 > 미디어 자료 > ', placeholder: '이미지 반영 목록을 입력하세요' },
+      { key: 'docs', label: 'HTML',  title: 'HTML',   basePath: '문서작업 > ',                  placeholder: '문서 반영 목록을 입력하세요', hasDeploy: true },
+    ];
+
+    const BLANK = '<p>&nbsp;</p>';
+
+    /* ---------- 요소 ---------- */
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+    const form = $('#comment-form');
+    const preview = $('#preview');
+    const copyButton = $('#copy-button');
+    const errorList = $('#errors');
+    const cloneTemplate = id => $(id).content.firstElementChild.cloneNode(true);
+
+    /* ---------- 입력 블록 ---------- */
+    const createBlock = (type, { removable = false } = {}) => {
+      const block = cloneTemplate('#block-template');
+      const path = $('.path', block);
+      const items = $('.items', block);
+
+      path.defaultValue = type.basePath;   // form.reset() 시 복원되는 값
+      path.setAttribute('aria-label', `${type.title} 경로`);
+      items.placeholder = type.placeholder;
+      items.setAttribute('aria-label', `${type.title} 반영 목록`);
+
+      if (!type.hasDeploy) $('.check', block).remove();
+
+      const removeButton = $('.is-remove', block);
+      if (removable) {
+        block.classList.add('is-added');
+        removeButton.setAttribute('aria-label', `${type.title} 입력 삭제`);
+      } else {
+        removeButton.remove();
+      }
+      return block;
+    };
+
+    const createGroup = type => {
+      const group = cloneTemplate('#group-template');
+      group.dataset.type = type.key;
+      $('.group-title', group).textContent = type.label;
+      $('[data-action="add"]', group).setAttribute('aria-label', `${type.title} 입력 추가`);
+      $('.blocks', group).append(createBlock(type));
+      return group;
+    };
+
+    /* ---------- 데이터 읽기 ---------- */
+    // 앞뒤의 빈 줄만 제거하고, 들여쓰기와 중간 빈 줄은 유지
+    const toLines = value =>
+      value.trim() ? value.replace(/^(\s*\n)+/, '').trimEnd().split('\n') : [];
+
+    const readBlock = (block, type) => {
+      const pathElement = $('.path', block);
+      const itemsElement = $('.items', block);
+      const path = pathElement.value.trim();
+
+      return {
+        pathElement,
+        itemsElement,
+        path,
+        pathChanged: path !== type.basePath.trim(),
+        lines: toLines(itemsElement.value),
+        deploy: $('.deploy', block)?.checked ?? false,
+      };
+    };
+
+    const readForm = () => ({
+      pc: toLines($('#link-pc').value),
+      mobile: toLines($('#link-mobile').value),
+      svn: toLines($('#svn').value),
+      cms: CMS_TYPES.map(type => ({
+        ...type,
+        blocks: $$(`.group[data-type="${type.key}"] .block`).map(block => readBlock(block, type)),
+      })),
+    });
+
+    /* ---------- 유효성 검사 ---------- */
+    const validate = ({ cms }) => cms.flatMap(({ title, blocks }) =>
+      blocks.flatMap((block, index) => {
+        const name = `${title} ${index + 1}`;
+        const empty = block.lines.length === 0;
+        const errors = [];
+
+        if (empty && block.deploy) {
+          errors.push({ element: block.itemsElement, message: `${name}: 컨텐츠 소스 배포 체크 시 반영 목록이 필요합니다.` });
+        } else if (empty && block.pathChanged) {
+          errors.push({ element: block.itemsElement, message: `${name}: 반영 목록이 비어 있습니다.` });
+        }
+        if (!empty && !block.pathChanged) {
+          errors.push({ element: block.pathElement, message: `${name}: 경로가 변경되지 않았습니다.` });
+        }
+        return errors;
+      })
+    );
+
+    const showErrors = errors => {
+      $$('.is-invalid', form).forEach(element => element.classList.remove('is-invalid'));
+      errors.forEach(({ element }) => element.classList.add('is-invalid'));
+
+      errorList.replaceChildren(...errors.map(({ message }) => {
+        const item = document.createElement('li');
+        item.textContent = message;
+        return item;
+      }));
+      errorList.hidden = errors.length === 0;
+      errors[0]?.element.focus();
+    };
+
+    /* ---------- 댓글 HTML 생성 ---------- */
+    const escapeHTML = text => text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const formatText = text =>
+      escapeHTML(text).replace(/ {2,}/g, spaces => '&nbsp;'.repeat(spaces.length));
+
+    // split의 캡처 그룹: 홀수 번째 조각이 URL
+    const formatLinks = line => line
+      .split(/(https?:\/\/[^\s<>"]+)/i)
+      .map((part, index) => index % 2
+        ? `<a href="${escapeHTML(part)}" target="_blank">${escapeHTML(part)}</a>`
+        : formatText(part))
+      .join('');
+
+    const paragraph = html => `<p>${html}</p>`;
+
+    const heading = (text, color) =>
+      paragraph(`<strong style="background-color:${color}">##${text}##</strong>`);
+
+    // 항목 사이에만 빈 줄 삽입
+    const spaced = groups => groups.flatMap((group, index) => index ? [BLANK, ...group] : group);
+
+    const buildPathSection = ({ pc, mobile }) => {
+      const groups = Object.entries({ pc, mobile })
+        .filter(([, lines]) => lines.length)
+        .map(([title, lines]) => [
+          paragraph(`<strong>${title}</strong>`),
+          paragraph(lines.map(formatLinks).join('<br>')),
+        ]);
+
+      return groups.length ? [heading('확인경로', '#ffcccc'), ...spaced(groups)] : [];
+    };
+
+    const buildResource = ({ path, lines, deploy }) => {
+      const notice = deploy
+        ? '<strong style="color:red">&lt;&lt;&lt;컨텐츠 소스 배포 체크 필요</strong>'
+        : '';
+
+      return `<strong style="color:#e67e22">${escapeHTML(path)}</strong>&nbsp;&nbsp;&nbsp;${notice}<br>`
+        + lines.map(formatText).join('<br>');
+    };
+
+    const buildCmsSection = ({ cms }) => {
+      const groups = cms
+        .map(({ title, blocks }) => ({ title, blocks: blocks.filter(block => block.lines.length) }))
+        .filter(({ blocks }) => blocks.length)
+        .map(({ title, blocks }, index) => [
+          paragraph(`<strong>${index + 1}. ${title}</strong><br>${blocks.map(buildResource).join('<br>')}`),
+        ]);
+
+      return groups.length ? [BLANK, BLANK, heading('CMS 반영목록', '#ffcccc'), ...spaced(groups)] : [];
+    };
+
+    const buildSvnSection = ({ svn }) => svn.length
+      ? [BLANK, BLANK, heading('SVN 반영목록', '#ffff99'), paragraph(svn.map(formatText).join('<br>'))]
+      : [];
+
+    const buildComment = data => [
+      paragraph(GREETING), BLANK, BLANK,
+      ...buildPathSection(data),
+      ...buildCmsSection(data),
+      ...buildSvnSection(data),
+    ].join('\n');
+
+    const showInitialPreview = () => {
+      preview.innerHTML = buildComment({ pc: [], mobile: [], cms: [], svn: [] });
+      copyButton.disabled = true;
+    };
+
+    /* ---------- 복사 ---------- */
+    const copyBySelection = () => {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(preview);
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      const copied = document.execCommand('copy');
+      selection.removeAllRanges();
+      if (!copied) throw new Error('copy failed');
+    };
+
+    const copyComment = async () => {
+      const html = preview.innerHTML;
+      const text = $$('p', preview).map(p => p.innerText.replace(/\u00a0/g, ' ')).join('\n');
+
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+          }),
+        ]);
+      } catch {
+        copyBySelection();   // Clipboard API를 쓸 수 없는 환경
+      }
+    };
+
+    /* ---------- 이벤트 ---------- */
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+
+      const data = readForm();
+      const errors = validate(data);
+      showErrors(errors);
+      if (errors.length) return;
+
+      preview.innerHTML = buildComment(data);
+      copyButton.disabled = false;
+    });
+
+    // 입력값 자체는 type="reset" 버튼이 기본값으로 복원
+    form.addEventListener('reset', () => {
+      $$('.block.is-added', form).forEach(block => block.remove());
+      showErrors([]);
+      showInitialPreview();
+    });
+
+    form.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+
+      if (button.dataset.action === 'remove') {
+        button.closest('.block').remove();
+        return;
+      }
+
+      const group = button.closest('.group');
+      const type = CMS_TYPES.find(({ key }) => key === group.dataset.type);
+      $('.blocks', group).append(createBlock(type, { removable: true }));
+    });
+
+    form.addEventListener('input', event => event.target.classList.remove('is-invalid'));
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await copyComment();
+        alert('복사되었습니다.');
+      } catch {
+        alert('복사 실패');
+      }
+    });
+
+    /* ---------- 초기화 ---------- */
+    $('#cms-groups').append(...CMS_TYPES.map(createGroup));
+    showInitialPreview();
+  </script>
+</body>
+</html>
