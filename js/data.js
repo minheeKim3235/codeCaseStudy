@@ -1,10 +1,14 @@
 const data = [
   {
     "title": "댓글 자동 생성 페이지",
-    "path": "comment-generator/jira-comment.html"
+    "path": "comment-generator"
   },
   {
     "title": "댓글 자동 생성 페이지 리팩토링",
-    "path": "comment-generator/jira-comment-refactoring.html"
+    "path": "comment-generator/refactoring.html"
+  },
+  {
+    "title": "HTML코드 자동 생성 페이지",
+    "path": "html-code-generator"
   }
 ]
