@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Code Generator</title>
+
+<!-- 1. 생성기 화면 스타일 -->
+<style>
+  :root {
+    --primary: 44, 179, 197;
+    /* Icons: Font Awesome Free (CC BY 4.0) */
+    --icon-eye: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 96C239.2 96 174.5 132.8 127.4 176.6C80.6 220.1 49.3 272 34.4 307.7C31.1 315.6 31.1 324.4 34.4 332.3C49.3 368 80.6 420 127.4 463.4C174.5 507.1 239.2 544 320 544C400.8 544 465.5 507.2 512.6 463.4C559.4 419.9 590.7 368 605.6 332.3C608.9 324.4 608.9 315.6 605.6 307.7C590.7 272 559.4 220 512.6 176.6C465.5 132.9 400.8 96 320 96zM176 320C176 240.5 240.5 176 320 176C399.5 176 464 240.5 464 320C464 399.5 399.5 464 320 464C240.5 464 176 399.5 176 320zM320 256C320 291.3 291.3 320 256 320C244.5 320 233.7 317 224.3 311.6C223.3 322.5 224.2 333.7 227.2 344.8C240.9 396 293.6 426.4 344.8 412.7C396 399 426.4 346.3 412.7 295.1C400.5 249.4 357.2 220.3 311.6 224.3C316.9 233.6 320 244.4 320 256z"/></svg>') center / contain no-repeat;
+    --icon-eye-off: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M73 39.1C63.6 29.7 48.4 29.7 39.1 39.1C29.8 48.5 29.7 63.7 39 73.1L567 601.1C576.4 610.5 591.6 610.5 600.9 601.1C610.2 591.7 610.3 576.5 600.9 567.2L504.5 470.8C507.2 468.4 509.9 466 512.5 463.6C559.3 420.1 590.6 368.2 605.5 332.5C608.8 324.6 608.8 315.8 605.5 307.9C590.6 272.2 559.3 220.2 512.5 176.8C465.4 133.1 400.7 96.2 319.9 96.2C263.1 96.2 214.3 114.4 173.9 140.4L73 39.1zM236.5 202.7C260 185.9 288.9 176 320 176C399.5 176 464 240.5 464 320C464 351.1 454.1 379.9 437.3 403.5L402.6 368.8C415.3 347.4 419.6 321.1 412.7 295.1C399 243.9 346.3 213.5 295.1 227.2C286.5 229.5 278.4 232.9 271.1 237.2L236.4 202.5zM357.3 459.1C345.4 462.3 332.9 464 320 464C240.5 464 176 399.5 176 320C176 307.1 177.7 294.6 180.9 282.7L101.4 203.2C68.8 240 46.4 279 34.5 307.7C31.2 315.6 31.2 324.4 34.5 332.3C49.4 368 80.7 420 127.5 463.4C174.6 507.1 239.3 544 320.1 544C357.4 544 391.3 536.1 421.6 523.4L357.4 459.2z"/></svg>') center / contain no-repeat;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; font: inherit; }
+  html, body { height: 100%; font: 14px 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif; }
+  button { cursor: pointer; border: 0; }
+
+  .wrapper { display: flex; height: 100%; padding-left: 500px; }
+  .form-wrap { position: fixed; inset: 0 auto 0 0; width: 500px; overflow-y: auto; padding: 20px; background: #fff; scrollbar-width: thin; scrollbar-color: rgba(var(--primary), .3) #f7f7f7; }
+  h1 { margin-bottom: 20px; color: rgb(var(--primary)); font-size: 26px; font-weight: 700; }
+  .row { display: flex; align-items: center; gap: 8px; }
+
+  input[type="text"], textarea { flex: 1; min-width: 0; padding: 5px 10px; font-size: 13px; border: 1px solid #ddd; background: #f7f7f7; border-radius: 4px; }
+  textarea { width: 100%; min-height: 50px; resize: none; }
+  input[type="text"]:focus, textarea:focus { border-color: rgb(var(--primary)); }
+  input:disabled, textarea:disabled, textarea:disabled::placeholder { color: #aaa; background: #fafafa; border-color: #eee; }
+
+  input[type="radio"], input[type="checkbox"] { position: absolute; opacity: 0; }
+  label { position: relative; padding-left: 22px; line-height: 36px; white-space: nowrap; cursor: pointer; }
+  label::before { content: ''; position: absolute; left: 0; top: 10px; width: 16px; height: 16px; border: 1px solid #999; border-radius: 4px; }
+  input[type="radio"] + label::before { border-radius: 50%; }
+  input:focus-visible + label::before { box-shadow: 0 0 0 4px #e1e7ff; }
+  input[type="radio"]:checked + label::after { content: ''; position: absolute; left: 3px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--primary)); }
+  input[type="checkbox"]:checked + label::before { background: rgb(var(--primary)); border-color: rgb(var(--primary)); }
+  input[type="checkbox"]:checked + label::after { content: ''; position: absolute; left: 6px; top: 13px; width: 5px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+  .section { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; color: #bbb; }
+  .section.is-active { color: #222; }
+  .rows { display: flex; flex-direction: column; gap: 4px; }
+  .input-row { display: flex; align-items: center; gap: 4px; }
+  .input-row:first-child:not(:only-child) { padding-right: 26px; }
+  .input-row .rate { flex: 0 0 120px; }
+
+  .eye { width: 28px; height: 28px; margin: 0 4px 0 auto; background: #bbb; -webkit-mask: var(--icon-eye); mask: var(--icon-eye); }
+  .is-active .eye { background: rgb(var(--primary)); -webkit-mask: var(--icon-eye-off); mask: var(--icon-eye-off); }
+  .round-btn { flex: 0 0 22px; height: 22px; border-radius: 50%; background: #bbb linear-gradient(#fff, #fff) center / 10px 2px no-repeat; }
+  .round-btn[data-action="add"] { background-image: linear-gradient(#fff, #fff), linear-gradient(#fff, #fff); background-size: 10px 2px, 2px 10px; }
+  .is-active .round-btn { background-color: rgb(var(--primary)); }
+  .is-active .round-btn[data-action="remove"] { background-color: #aaa; }
+
+  .preview { position: relative; flex: 1; min-width: 0; padding: 20px; background: #f7f7f7; overflow: auto; }
+  .style-tools { position: absolute; left: 50%; top: 10px; display: flex; gap: 4px; padding: 8px 12px; transform: translateX(-50%); background: #fff; box-shadow: 0 3px 5px rgba(0,0,0,.15); border-radius: 50px; }
+  .style-tools button { width: 24px; height: 24px; border-radius: 50%; background: #f7f7f7; font-weight: bold; }
+  .style-tools [data-style="red"] { background: red; font-size: 0; }
+  .view-table { margin-top: 40px; }
+  .view-table .active-mark { box-shadow: 0 0 0 2px #fcaf50; border-radius: 4px; }
+
+  .code-wrapper { position: relative; }
+  .code-actions { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+  .code-actions button { padding: 8px 12px; font-size: 13px; font-weight: bold; border-radius: 4px; color: #fff; background: rgb(var(--primary)); }
+  pre { margin-top: 20px; padding: 60px 30px 30px; border-radius: 8px; background: #333; color: #fff; overflow: auto; }
+</style>
+
+<!-- 2. 생성되는 테이블 스타일 (미리보기용) -->
+<style>
+  table { width: 100%; border-spacing: 0; }
+  caption { overflow: hidden; width: 0; height: 0; font-size: 0; line-height: 0; }
+  .tblH { margin-top: 15px; border-top: 1px solid #152475; border-bottom: 1px solid #152475; }
+  .tblH:first-child { margin-top: 0; }
+  .tblH th, .tblH td { padding: 15px 5px 12px; color: #000; line-height: 22px; text-align: center; word-break: break-word; border-top: 1px solid #e2e2e4; border-left: 1px solid #e2e2e4; }
+  .tblH th { background: #f0f1f2; }
+  .tblH td { background: #fff; }
+  .tblH thead tr:first-child th { border-top: 0; }
+  .tblH th:first-child, .tblH td:first-child { border-left: 0; }
+  .tblH td.lineL { border-left: 1px solid #e2e2e4; }
+  .tblH .t_left { text-align: left; }
+  strong { font-weight: 600; }
+  .colPoint03 { color: #da3b3b !important; }
+  .caution { margin-top: 15px; color: #666; font-size: 13px; line-height: 21px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <form class="form-wrap">
+    <h1>HTML 테이블 코드 생성</h1>
+    <div class="row" id="titleFields"></div>
+    <div id="sections"></div>
+  </form>
+
+  <main class="preview">
+    <div class="style-tools"></div>
+    <div class="view-table"></div>
+    <div class="code-wrapper">
+      <pre><code class="view-code"></code></pre>
+      <div class="code-actions">
+        <button type="button" id="saveBtn">SAVE</button>
+        <button type="button" id="copyBtn">COPY</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ───────── 설정: 항목 추가·변경은 여기서 ───────── */
+const CONFIG = {
+  option: '옵션',
+  products: ['상품1', '상품2', '상품3'],
+  fileName: 'elsSample.html',
+};
+
+// layout: 'single'(2열 표) | 'list'(구분·조건·비율 표). 두 종류는 동시에 켜지지 않습니다.
+// on: 처음에 켜짐 (single을 끌 때 다시 켜지는 항목이기도 함), date: 평가일자 입력칸
+const SECTIONS = [
+  { title: '구분0', layout: 'single' },
+  { title: '구분1', layout: 'list', date: '평가일자' },
+  { title: '구분2', layout: 'list', on: true },
+  { title: '구분3', layout: 'list', on: true },
+];
+
+// 서식: tag 또는 className 지정. 같은 group끼리는 하나만 적용됩니다.
+const STYLES = [
+  { id: 'bold', label: 'B', tag: 'strong' },
+  { id: 'red', label: 'red', className: 'colPoint03', group: 'color' },
+].map((style, i) => ({ ...style, bit: 1 << i }));
+
+/* ───────── 공통 ───────── */
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const escapeHTML = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const form = $('.form-wrap');
+const tableView = $('.view-table');
+const codeView = $('.view-code');
+
+/* ───────── 입력 폼 ───────── */
+const inputRow = removable => `
+  <div class="input-row">
+    <textarea data-col="condition"></textarea>
+    <textarea data-col="rate" class="rate"></textarea>
+    ${removable ? '<button type="button" class="round-btn" data-action="remove"></button>' : ''}
+  </div>`;
+
+$('#titleFields').innerHTML = `
+  <input type="checkbox" id="option"><label for="option">${CONFIG.option}</label>
+  ${CONFIG.products.map((name, i) => `
+    <input type="radio" name="product" id="product${i}" value="${name}" ${i ? '' : 'checked'}><label for="product${i}">${name}</label>`).join('')}
+  <input type="text" id="productNum"> 호`;
+
+const sections = SECTIONS.map(config => {
+  const el = document.createElement('section');
+  el.className = 'section';
+  el.innerHTML = `
+    <div class="row">
+      <input type="text" class="title" value="${config.title}">
+      <button type="button" class="eye" data-action="toggle" title="사용/미사용"></button>
+      <button type="button" class="round-btn" data-action="add"></button>
+    </div>
+    <div class="rows">${inputRow(false)}</div>
+    ${config.date ? `<textarea class="date" placeholder="${config.date}"></textarea>` : ''}`;
+  $('#sections').append(el);
+  return { ...config, el, active: !!config.on };
+});
+
+function toggle(section) {
+  section.active = !section.active;
+  const singles = sections.filter(s => s.layout === 'single');
+  const lists = sections.filter(s => s.layout === 'list');
+
+  if (section.layout === 'single') {
+    lists.forEach(s => { s.active = !section.active && !!s.on; });
+  } else if (section.active) {
+    singles.forEach(s => { s.active = false; });
+  } else if (!lists.some(s => s.active)) {
+    singles.forEach((s, i) => { s.active = i === 0; });
+  }
+}
+
+/* ───────── 글자 서식 ─────────
+   입력칸마다 글자별 서식을 기억해, 다시 그려도 서식이 유지됩니다. */
+const formats = new WeakMap(); // input → { text, marks }
+let fields = [];               // 미리보기의 data-f 번호 → input
+
+function marksOf(input) {
+  const text = input.value;
+  const saved = formats.get(input) ?? { text: '', marks: [] };
+  if (saved.text !== text) {
+    // 수정된 구간만 서식을 초기화
+    const max = Math.min(saved.text.length, text.length);
+    let head = 0, tail = 0;
+    while (head < max && saved.text[head] === text[head]) head++;
+    while (tail < max - head && saved.text.at(-1 - tail) === text.at(-1 - tail)) tail++;
+    saved.marks.splice(head, saved.text.length - head - tail, ...Array(text.length - head - tail).fill(0));
+    saved.text = text;
+  }
+  formats.set(input, saved);
+  return saved.marks;
+}
+
+function decorate(html, mark) {
+  const used = STYLES.filter(s => mark & s.bit);
+  if (!used.length) return html;
+  const tags = used.filter(s => s.tag).map(s => s.tag);
+  if (!tags.length) tags.push('span');
+  const classes = used.map(s => s.className).filter(Boolean).join(' ');
+  return tags.reduceRight((inner, tag, i) =>
+    `<${tag}${i === 0 && classes ? ` class="${classes}"` : ''}>${inner}</${tag}>`, html);
+}
+
+function text(input, preview) {
+  const marks = marksOf(input);
+  const { value } = input;
+  let html = '';
+  for (let start = 0, end = 1; start < value.length; start = end++) {
+    while (end < value.length && marks[end] === marks[start]) end++;
+    html += decorate(escapeHTML(value.slice(start, end)).replace(/\n/g, '<br />'), marks[start]);
+  }
+  return preview ? `<span data-f="${fields.push(input) - 1}">${html}</span>` : html;
+}
+
+/* ───────── 테이블 생성 ───────── */
+const rowsOf = section => $$('.input-row', section.el);
+const table = (summary, caption, widths, head, body) => `<table class="tblH marT40" summary="${summary}">
+  <caption>${caption}</caption>
+  <colgroup>
+${widths.map(w => `    <col width="${w}">`).join('\n')}
+  </colgroup>
+  <thead>
+    <tr>
+      ${head}
+    </tr>
+  </thead>
+  <tbody>
+${body}
+  </tbody>
+</table>`;
+
+function singleTable(section, preview) {
+  const body = rowsOf(section).map(row => `    <tr>
+      <td class="t_left">${text($('[data-col="condition"]', row), preview)}</td>
+      <td class="colPoint03">${text($('[data-col="rate"]', row), preview)}</td>
+    </tr>`);
+  const title = $('.title', section.el);
+  return table(
+    `이 테이블은 ${escapeHTML(title.value)}의 조건/비율로 구성되어 있습니다.`,
+    '테이블 설명', ['75%', '25%'],
+    `<th scope="col" colspan="2">${text(title, preview)}</th>`,
+    body.join('\n'));
+}
+
+function listTable(list, preview) {
+  const body = list.flatMap(section => rowsOf(section).map((row, i, rows) => {
+    const span = rows.length > 1 ? ` rowspan="${rows.length}"` : '';
+    const name = i ? '' : `      <td scope="row"${span}>${text($('.title', section.el), preview)}</td>\n`;
+    return `    <tr>
+${name}      <td class="t_left${i ? ' lineL' : ''}">${text($('[data-col="condition"]', row), preview)}</td>
+      <td class="colPoint03">${text($('[data-col="rate"]', row), preview)}</td>
+    </tr>`;
+  }));
+  const names = list.map(s => escapeHTML($('.title', s.el).value)).join(', ');
+  return table(
+    `이 테이블은 구분(${names}) 별 조건, 비율 정보로 구성되어 있습니다.`,
+    '테이블 설명', ['15%', '*', '25%'],
+    ['구분', '조건', '비율'].map(h => `<th scope="col">${h}</th>`).join('\n      '),
+    body.join('\n'));
+}
+
+function buildTables(preview) {
+  if (preview) fields = [];
+  const active = sections.filter(s => s.active);
+  const list = active.filter(s => s.layout === 'list');
+  const parts = active.filter(s => s.layout === 'single').map(s => singleTable(s, preview));
+  if (list.length) parts.push(listTable(list, preview));
+  active.filter(s => s.date).forEach(s => {
+    parts.push(`<p class="caution">${s.date}<br />\n  ${text($('.date', s.el), preview)}\n</p>`);
+  });
+  return parts.join('\n');
+}
+
+function buildDocument() {
+  const product = $('[name="product"]:checked').value;
+  const num = $('#productNum').value || '00000';
+  const option = $('#option').checked ? `${CONFIG.option} ` : '';
+
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>${escapeHTML(`${option}${product.toUpperCase()} ${num}호 상세설명`)}</title>
+</head>
+<body>
+<div class="boxImg">
+  <img src="img/${escapeHTML(`img_${product}_${num}`)}.jpg" alt="" />
+</div>
+${buildTables(false)}
+</body>
+</html>`;
+}
+
+function render() {
+  sections.forEach(({ el, active }) => {
+    el.classList.toggle('is-active', active);
+    $$('input, textarea, .round-btn', el).forEach(field => { field.disabled = !active; });
+  });
+  tableView.innerHTML = buildTables(true);
+  codeView.textContent = buildDocument();
+}
+
+/* ───────── 선택 영역에 서식 적용 ───────── */
+const MARKED = 'strong, span:not([data-f])';
+
+// DOM 위치 → 글자 위치 (<br>은 1글자)
+function toOffset(root, node, offset) {
+  const range = document.createRange();
+  range.setStart(root, 0);
+  range.setEnd(node, offset);
+  const part = range.cloneContents();
+  return part.textContent.length + part.querySelectorAll('br').length;
+}
+
+// 글자 위치 → DOM 위치
+function toPoint(root, offset) {
+  const walker = document.createTreeWalker(root);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (offset <= node.length) return [node, offset];
+      offset -= node.length;
+    } else if (node.nodeName === 'BR') {
+      if (!offset) return [node.parentNode, [...node.parentNode.childNodes].indexOf(node)];
+      offset--;
+    }
+  }
+  return [root, root.childNodes.length];
+}
+
+// 커서가 놓인 서식 구간
+function markedAtCursor() {
+  const node = getSelection().anchorNode;
+  const el = (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest(MARKED);
+  return el && tableView.contains(el) ? el : null;
+}
+
+function applyStyle(style) {
+  const selection = getSelection();
+  if (!selection.rangeCount) return;
+  let range = selection.getRangeAt(0);
+
+  if (range.collapsed) {
+    const marked = markedAtCursor();
+    if (!marked) return;
+    range = document.createRange();
+    range.selectNodeContents(marked);
+  }
+
+  const targets = $$('[data-f]', tableView)
+    .filter(el => range.intersectsNode(el))
+    .map(el => {
+      const input = fields[el.dataset.f];
+      return {
+        id: el.dataset.f,
+        marks: marksOf(input),
+        from: el.contains(range.startContainer) ? toOffset(el, range.startContainer, range.startOffset) : 0,
+        to: el.contains(range.endContainer) ? toOffset(el, range.endContainer, range.endOffset) : input.value.length,
+      };
+    })
+    .filter(t => t.from < t.to);
+  if (!targets.length) return;
+
+  const remove = targets.every(t => t.marks.slice(t.from, t.to).every(m => m & style.bit));
+  const exclusive = STYLES.filter(s => s === style || (style.group && s.group === style.group))
+    .reduce((bits, s) => bits | s.bit, 0);
+
+  targets.forEach(({ marks, from, to }) => {
+    for (let i = from; i < to; i++) {
+      marks[i] = remove ? marks[i] & ~style.bit : (marks[i] & ~exclusive) | style.bit;
+    }
+  });
+  render();
+
+  // 선택 영역 복원
+  const point = (target, offset) => toPoint($(`[data-f="${target.id}"]`, tableView), offset);
+  const first = targets[0], last = targets.at(-1);
+  selection.setBaseAndExtent(...point(first, first.from), ...point(last, last.to));
+}
+
+/* ───────── 이벤트 ───────── */
+const actions = {
+  toggle,
+  add: ({ el }) => $('.rows', el).insertAdjacentHTML('beforeend', inputRow(true)),
+  remove: (_, button) => button.closest('.input-row').remove(),
+};
+
+form.addEventListener('input', render);
+form.addEventListener('submit', e => e.preventDefault());
+form.addEventListener('click', e => {
+  const button = e.target.closest('[data-action]');
+  if (!button) return;
+  actions[button.dataset.action](sections.find(s => s.el.contains(button)), button);
+  render();
+});
+
+const tools = $('.style-tools');
+tools.innerHTML = STYLES.map(s => `<button type="button" data-style="${s.id}">${s.label}</button>`).join('');
+tools.addEventListener('mousedown', e => e.preventDefault()); // 선택 영역 유지
+tools.addEventListener('click', e => {
+  const style = STYLES.find(s => s.id === e.target.dataset.style);
+  if (style) applyStyle(style);
+});
+
+document.addEventListener('selectionchange', () => {
+  $$('.active-mark', tableView).forEach(el => el.classList.remove('active-mark'));
+  markedAtCursor()?.classList.add('active-mark');
+});
+
+$('#copyBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(codeView.textContent);
+    alert('복사되었습니다.');
+  } catch {
+    alert('복사 실패');
+  }
+});
+
+$('#saveBtn').addEventListener('click', async () => {
+  const html = codeView.textContent;
+  try {
+    if (window.showSaveFilePicker) {
+      const handle = await showSaveFilePicker({ suggestedName: CONFIG.fileName });
+      const writable = await handle.createWritable();
+      await writable.write(html);
+      await writable.close();
+    } else {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      link.download = CONFIG.fileName;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') alert('저장 실패');
+  }
+});
+
+render();
+</script>
+</body>
+</html>

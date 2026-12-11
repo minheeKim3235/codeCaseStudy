@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Code Generator</title>
+  <style>
+    :root { --primary: 44, 179, 197 }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-size:inherit; font-family: inherit; }
+    html, body { height: 100%; font-size: 14px; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Segoe UI', sans-serif; }
+    .form-wrap { position: fixed; top: 0; left: 0; width: 500px; height: 100vh; overflow-y: auto; padding: 20px; background: #fff; }
+    .form-wrap::-webkit-scrollbar-track { background: #f7f7f7; }
+    .form-wrap::-webkit-scrollbar { width: 8px; background-color: #f7f7f7; }
+    .form-wrap::-webkit-scrollbar-thumb { border-radius: 10px; background-color: rgba(var(--primary), 0.3); }
+    .form-wrap fieldset { border: 0; margin-bottom: 20px; }
+    .form-wrap legend { font-weight: bold; }
+    h1 { margin-bottom: 20px; color: rgb(var(--primary)); font-size: 26px; font-weight: 700; }
+    label { display: inline-flex; align-items: center; gap: 4px; }
+    input[type="text"], textarea { min-width: 0;width: auto; max-width: 100%;flex: 1 1 auto; margin: 0; padding: 5px 10px; font-size: 13px; border: 1px solid #ddd; background: #f7f7f7; border-radius: 4px; }
+    textarea { display: block; width: 100%; min-height: 50px; resize: none; }
+    input[type="text"]:focus, textarea:focus { border-color: rgb(var(--primary));}
+    input:disabled, textarea:disabled {color: #aaa; background: #fafafa; border-color: #eee;}
+    input:disabled::placeholder, textarea:disabled::placeholder { color: #aaa; }
+    .is-invalid {border-color: red; }
+    input[type="radio"], input[type="checkbox"] {width: 0; height: 0; opacity: 0; }
+    input[type="radio"] + label {position: relative;padding-left: 22px; line-height: 36px; cursor: pointer; white-space:nowrap; }
+    input[type="radio"] + label::before {content:'';display:block;position:absolute;left:0;top:50%;width:16px;height:16px;border:1px solid #999;border-radius:50%;transform:translateY(-50%); }
+    input[type="radio"]:focus + label::before {box-shadow: 0 0 0 4px #e1e7ff; }
+    input[type="radio"]:checked + label::after { content:''; display: block; position:absolute; left: 3px; top: 50%; width: 12px; height: 12px; background: rgb(var(--primary)); border-radius: 50%; transform: translateY(-50%); }
+    input[type="checkbox"] + label {position: relative;padding-left: 22px; line-height: 36px; cursor: pointer; white-space:nowrap; }
+    input[type="checkbox"] + label::before {content:'';display:block;position:absolute;left:0;top:50%;width:16px;height:16px;border:1px solid #999;border-radius:4px;transform:translateY(-50%); }
+    input[type="checkbox"] + label::after {content:'';display:block;position:absolute;left:5.5px;top:12px;width:4px;height:7px; border-bottom: 3px solid #bbb; border-right: 3px solid #bbb; border-radius: 4px; transform: rotate(45deg); }
+    input[type="checkbox"]:checked + label::before { background: rgb(var(--primary)); border-color: rgb(var(--primary)); }
+    input[type="checkbox"]:checked + label::after { border-color: #fff; }
+
+    [class$="input-btn"] {flex: 0 0 auto; position: relative; padding: 0; background: #bbb; width: 22px; height: 22px; border: none; border-radius: 50%; outline: none; appearance: none; cursor: pointer; }
+    [class^="btn-"]:hover, [class$="input-btn"]:hover {filter: brightness(0.9) saturate(1) contrast(1.35); }
+    [class^="btn-"]:active, [class$="input-btn"]:active {filter: brightness(0.85) saturate(1) contrast(1.35); transform: translateY(2px); }
+    [class$="input-btn"]::before,
+    [class$="input-btn"]::after { position: absolute;left: 50%; top: 50%; content: ''; display: block; background: #fff; transform: translate(-50%, -50%); }
+    [class$="input-btn"]::before {width: 10px; height: 2px; }
+    [class$="input-btn"]::after {width: 2px; height: 10px; }
+
+    .table-cont { display: flex; flex-flow: column nowrap; gap: 4px; margin-top: 16px; }
+    .rate { flex: 0 0 120px; }
+    .title { color: #bbb; }
+    .eye {content:'';display:block;width:28px;height:28px;padding:0;font-size:0;line-height:0;margin:0 4px 0 auto;border:none;background:#bbb;cursor:pointer;-webkit-mask-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 96C239.2 96 174.5 132.8 127.4 176.6C80.6 220.1 49.3 272 34.4 307.7C31.1 315.6 31.1 324.4 34.4 332.3C49.3 368 80.6 420 127.4 463.4C174.5 507.1 239.2 544 320 544C400.8 544 465.5 507.2 512.6 463.4C559.4 419.9 590.7 368 605.6 332.3C608.9 324.4 608.9 315.6 605.6 307.7C590.7 272 559.4 220 512.6 176.6C465.5 132.9 400.8 96 320 96zM176 320C176 240.5 240.5 176 320 176C399.5 176 464 240.5 464 320C464 399.5 399.5 464 320 464C240.5 464 176 399.5 176 320zM320 256C320 291.3 291.3 320 256 320C244.5 320 233.7 317 224.3 311.6C223.3 322.5 224.2 333.7 227.2 344.8C240.9 396 293.6 426.4 344.8 412.7C396 399 426.4 346.3 412.7 295.1C400.5 249.4 357.2 220.3 311.6 224.3C316.9 233.6 320 244.4 320 256z"/></svg>');mask-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M320 96C239.2 96 174.5 132.8 127.4 176.6C80.6 220.1 49.3 272 34.4 307.7C31.1 315.6 31.1 324.4 34.4 332.3C49.3 368 80.6 420 127.4 463.4C174.5 507.1 239.2 544 320 544C400.8 544 465.5 507.2 512.6 463.4C559.4 419.9 590.7 368 605.6 332.3C608.9 324.4 608.9 315.6 605.6 307.7C590.7 272 559.4 220 512.6 176.6C465.5 132.9 400.8 96 320 96zM176 320C176 240.5 240.5 176 320 176C399.5 176 464 240.5 464 320C464 399.5 399.5 464 320 464C240.5 464 176 399.5 176 320zM320 256C320 291.3 291.3 320 256 320C244.5 320 233.7 317 224.3 311.6C223.3 322.5 224.2 333.7 227.2 344.8C240.9 396 293.6 426.4 344.8 412.7C396 399 426.4 346.3 412.7 295.1C400.5 249.4 357.2 220.3 311.6 224.3C316.9 233.6 320 244.4 320 256z"/></svg>');}
+    .is-active .eye {background:rgb(var(--primary));-webkit-mask-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M73 39.1C63.6 29.7 48.4 29.7 39.1 39.1C29.8 48.5 29.7 63.7 39 73.1L567 601.1C576.4 610.5 591.6 610.5 600.9 601.1C610.2 591.7 610.3 576.5 600.9 567.2L504.5 470.8C507.2 468.4 509.9 466 512.5 463.6C559.3 420.1 590.6 368.2 605.5 332.5C608.8 324.6 608.8 315.8 605.5 307.9C590.6 272.2 559.3 220.2 512.5 176.8C465.4 133.1 400.7 96.2 319.9 96.2C263.1 96.2 214.3 114.4 173.9 140.4L73 39.1zM236.5 202.7C260 185.9 288.9 176 320 176C399.5 176 464 240.5 464 320C464 351.1 454.1 379.9 437.3 403.5L402.6 368.8C415.3 347.4 419.6 321.1 412.7 295.1C399 243.9 346.3 213.5 295.1 227.2C286.5 229.5 278.4 232.9 271.1 237.2L236.4 202.5zM357.3 459.1C345.4 462.3 332.9 464 320 464C240.5 464 176 399.5 176 320C176 307.1 177.7 294.6 180.9 282.7L101.4 203.2C68.8 240 46.4 279 34.5 307.7C31.2 315.6 31.2 324.4 34.5 332.3C49.4 368 80.7 420 127.5 463.4C174.6 507.1 239.3 544 320.1 544C357.4 544 391.3 536.1 421.6 523.4L357.4 459.2z"/></svg>');mask-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M73 39.1C63.6 29.7 48.4 29.7 39.1 39.1C29.8 48.5 29.7 63.7 39 73.1L567 601.1C576.4 610.5 591.6 610.5 600.9 601.1C610.2 591.7 610.3 576.5 600.9 567.2L504.5 470.8C507.2 468.4 509.9 466 512.5 463.6C559.3 420.1 590.6 368.2 605.5 332.5C608.8 324.6 608.8 315.8 605.5 307.9C590.6 272.2 559.3 220.2 512.5 176.8C465.4 133.1 400.7 96.2 319.9 96.2C263.1 96.2 214.3 114.4 173.9 140.4L73 39.1zM236.5 202.7C260 185.9 288.9 176 320 176C399.5 176 464 240.5 464 320C464 351.1 454.1 379.9 437.3 403.5L402.6 368.8C415.3 347.4 419.6 321.1 412.7 295.1C399 243.9 346.3 213.5 295.1 227.2C286.5 229.5 278.4 232.9 271.1 237.2L236.4 202.5zM357.3 459.1C345.4 462.3 332.9 464 320 464C240.5 464 176 399.5 176 320C176 307.1 177.7 294.6 180.9 282.7L101.4 203.2C68.8 240 46.4 279 34.5 307.7C31.2 315.6 31.2 324.4 34.5 332.3C49.4 368 80.7 420 127.5 463.4C174.6 507.1 239.3 544 320.1 544C357.4 544 391.3 536.1 421.6 523.4L357.4 459.2z"/></svg>')}
+    .is-active .title {color:#222}
+    .is-active [class$="input-btn"] {background:rgb(var(--primary))}
+    .remove-input-btn {position: relative;right:0;top:calc(50% - 12px);background:#aaa}
+    .remove-input-btn::after {display: none;}
+    .d-flex {display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+    .fw-no {flex-wrap:nowrap !important;}
+    .input-block {display:flex;align-items:center;gap:4px;}
+    .mr20 {margin-right:20px;}
+    .g8 {gap:8px;}
+    .code-preview {position:relative;flex:1 1 auto;padding: 20px;background:#f7f7f7;max-width:100%;height:auto;overflow:auto;}
+    .code-preview .code-wrapper {position:relative;}
+    .code-preview .code-wrapper [class^="btn-"] {position:absolute;right:10px;top:10px;padding:8px 12px;font-size:13px;font-weight:bold;background:rgb(var(--primary));color:#fff;border-radius:4px;border:none;opacity:.85;}
+    .code-preview .code-wrapper [class^="btn-"]:hover {opacity: 1;}
+    .code-preview .code-wrapper [class^="btn-"]:active {opacity: 1; border:none; }
+    .code-preview .code-wrapper .btn-save {right: 80px !important;}
+    .code-preview pre {margin-top:20px;padding:30px;background:#333;color:#fff;border-radius:8px;overflow:hidden;}
+    .fontBold {font-weight:600;}
+    .view-table span.active-span {outline:none; box-shadow: 0 0 0 2px #fcaf50;background-color:rgba(76, 175, 80, .1);border-radius:4px;}
+
+    .wrapper {display:flex;height:100%;padding-left:500px;}
+    .style-tools {position:absolute;left:50%;top:10px;padding:8px 12px;transform:translateX(-50%);background:#fff;box-shadow:0 3px 5px rgba(0,0,0,.15);border-radius:50px;}
+    .style-tools #colorRed {display:inline-block;width:20px;height:20px;font-size:0;line-height:0;border-radius:50%;background:red;}
+    .style-tools #boldBtn {display:inline-block;width:24px;height:24px;font-size:16px;font-weight:bold;border-radius:50%;background:#f7f7f7;}
+
+    .code-preview td,
+    .code-preview th {word-wrap:break-word;}
+
+    .code-preview fieldset, .code-preview img {border:none;}
+    .code-preview table {width:100%;border-collapse:separate;border:0;border-spacing: 0;}
+    .code-preview th {border:0;text-align:center;}
+    .code-preview td {border:0;text-align:center;background:#fff;}
+    .code-preview table caption,
+    .code-preview legend {overflow:hidden;margin-left:-9999px;width:0;height:0;font-size:0;line-height:0;}
+    .code-preview strong {font-weight: 600;}
+
+    .t_left {text-align:left !important;}
+    .t_right {text-align:right !important;}
+    .t_center {text-align:center !important;}
+
+    .colPoint03 {color:#da3b3b !important;}
+
+    /* table */
+    .tblH {margin-top:15px;border-top:1px solid #152475;border-bottom:1px solid #152475;}
+    .tblH:first-child {margin-top:0}
+    .tblH th, .tblH td {position:relative;padding:15px 10px 12px; color:#000;line-height:22px;border-top:1px solid #e2e2e4;border-left:1px solid #e2e2e4;}
+    .tblH th {background:#f0f1f2;}
+    .tblH td {padding: 15px 5px 12px;text-align:center;background:#fff;}
+    .tblH thead tr:first-child th {border-top: none}
+    .tblH th:first-child, .tblH td:first-child {border-left: none;}
+    .tblH td.lineL, .tblH th.lineL {border-left:1px solid #e2e2e4;}
+
+    .boxImg {margin-top:15px;padding:19px;border:1px solid #c8c8cc;text-align:center;}
+    .boxImg:first-child {margin-top: 0;}
+
+    .caution {margin-top:15px;color:#666;font-size:13px;line-height:21px;}
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="form-wrap">
+      <h1>HTML 테이블 코드 생성</h1>
+      <form action="">
+        <div class="table-wrap">
+          <div class="d-flex fw-no g8">
+            <p class="mr20"><input type="checkbox" id="titleOption" value="옵션"><label for="titleOption">옵션</label></input></p>
+            <p><input type="radio" name="title" id="title1" value="상품1" checked="checked"><label for="title1">상품1</label></input></p>
+            <p><input type="radio" name="title" id="title2" value="상품2"><label for="title2">상품2</label></input></p>
+            <p><input type="radio" name="title" id="title3" value="상품3"><label for="title3">상품3</label></input></p>
+            <input type="text" id="productNum"> 호
+          </div>
+          <div class="table-cont">
+            <div class="d-flex">
+              <p class="title"><input type="text" value="구분0"></p>
+              <button type="button" class="eye"></button>
+              <button type="button" class="add-input-btn"></button>
+            </div>
+            <div class="input-block">
+              <textarea name="" id=""></textarea>
+              <textarea name="" id="" class="rate"></textarea>
+            </div>
+          </div>
+          <div class="table-cont">
+            <div class="d-flex">
+              <p class="title"><input type="text" value="구분1"></p>
+              <button type="button" class="eye"></button>
+              <button type="button" class="add-input-btn"></button>
+            </div>
+            <div class="input-block">
+              <textarea name="" id=""></textarea>
+              <textarea name="" id="" class="rate"></textarea>
+            </div>
+            <div class="est-date">
+              <textarea name="" id="" placeholder="평가일자"></textarea>
+            </div>
+          </div>
+          <div class="table-cont is-active">
+            <div class="d-flex">
+              <p class="title"><input type="text" value="구분2"></p>
+              <button type="button" class="eye"></button>
+              <button type="button" class="add-input-btn"></button>
+            </div>
+            <div class="input-block">
+              <textarea name="" id=""></textarea>
+              <textarea name="" id="" class="rate"></textarea>
+            </div>
+          </div>
+          <div class="table-cont is-active">
+            <div class="d-flex">
+              <p class="title"><input type="text" value="구분3"></p>
+              <button type="button" class="eye"></button>
+              <button type="button" class="add-input-btn"></button>
+            </div>
+            <div class="input-block">
+              <textarea name="" id=""></textarea>
+              <textarea name="" id="" class="rate"></textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="code-preview">
+      <div class="view-table"></div>
+      <div class="code-wrapper">
+        <pre>
+          <code class="view-code"></code>
+        </pre>
+        <button id="copyBtn" class="btn-copy">COPY</button>
+        <button id="saveHtmlBtn" class="btn-save">SAVE</button>
+      </div>
+      <div class="style-tools">
+        <button type="button" id="colorRed" class="btn-style" data-type="color" data-class="colPoint03">red</button>
+        <button type="button" id="boldBtn" class="btn-style" data-type="bold">B</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const codeView = document.querySelector('.code-preview .view-code');
+    const tableView = document.querySelector('.code-preview .view-table');
+    const tableConts = document.querySelectorAll('.table-cont');
+    let pageTitle;
+    let imgUrl;
+
+    // 활성/비활성 토글
+    document.querySelectorAll('.eye').forEach((btn, idx) => {
+      btn.addEventListener('click', e => {
+        const cont = e.target.closest('.table-cont');
+        const isActive = cont.classList.toggle('is-active');
+
+        const groupA = tableConts[0];
+        const groupB = [tableConts[1], tableConts[2], tableConts[3]];
+        const Bactive = groupB.filter(c => c.classList.contains('is-active'));
+
+        if (groupB.includes(cont) && Bactive.length === 0) {
+          groupA.classList.toggle('is-active');
+        } 
+        if (cont === groupA && isActive) {
+          groupB.forEach(c => c.classList.remove('is-active'));
+        }
+        if (cont === groupA && !isActive) {
+          groupB.forEach((el, idx) => {
+            el.classList.remove('is-active');
+            if (idx !== 0) {
+              el.classList.add('is-active');
+            }
+          });
+        }
+        if (groupB.includes(cont) && isActive) {
+          groupA.classList.remove('is-active');
+        }
+        makeCode();
+      });
+    });
+
+    // 입력감지
+    document.querySelector('.form-wrap').addEventListener('input', makeCode);
+
+    // 블록 추가/제거
+    document.querySelector('.form-wrap').addEventListener('click', e => {
+      const cont = e.target.closest('.table-cont');
+      const estDate = cont.querySelector('.est-date') || undefined;
+      if (e.target.classList.contains('add-input-btn')) {
+        const block = document.createElement('div');
+        block.className = 'input-block';
+
+        block.innerHTML = `
+          <textarea placeholder="입력하세요"></textarea>
+          <textarea class="rate"></textarea>
+          <button type="button" class="remove-input-btn"></button>
+        `;
+
+        if (estDate !== null) {
+          cont.insertBefore(block, estDate);
+        } else {
+          cont.appendChild(block);
+        }
+
+        cont.querySelectorAll('.input-block')[0].style.paddingRight = "26px";
+      }
+
+      if (e.target.classList.contains('remove-input-btn')) {
+        e.target.parentElement.remove();
+      }
+      if (cont.querySelectorAll('.input-block').length === 1) {
+        cont.querySelector('.input-block').style.paddingRight = '0px';
+      }
+
+      makeCode();
+    });
+
+    // 스타일 변경
+    const colorBtn = document.getElementById('colorRed');
+    const boldBtn = document.getElementById('boldBtn');
+
+    document.querySelectorAll('.style-tools button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cls = btn.dataset.class;
+        const type = btn.dataset.type;
+
+        // selection이 업데이트 될 시간을 주기 위해 setTimeout 사용
+        setTimeout(() => {
+          applyStyle({ className: cls, type: type });
+          syncCodeFromTable();
+          setTimeout(() => {
+            updateActiveSpan();
+          }, 10)
+        }, 10);
+      });
+    });
+
+    // 커서 위치 표시
+    function updateActiveSpan() {
+      tableView.querySelectorAll('span.active-span').forEach(span => {
+        span.classList.remove('active-span');
+      });
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+
+      if (!tableView.contains(range.commonAncestorContainer)) return;
+
+      // 현재 영역이 속한 span 찾기
+      let node = range.commonAncestorContainer;
+
+      if (node.nodeType === 3) node = node.parentNode;
+
+      const currentSpan = node.closest('span');
+
+      if (currentSpan && currentSpan.parentNode && tableView.contains(currentSpan)) {
+        currentSpan.classList.add('active-span');
+      }
+    }
+
+    document.addEventListener('selectionchange', updateActiveSpan);
+    tableView.addEventListener('mouseup', updateActiveSpan);
+    tableView.addEventListener('keyup', updateActiveSpan);
+
+    function applyStyle({ type, className = null }) {
+      const sel = window.getSelection();
+
+      if(!sel.rangeCount) return;
+
+      let range = sel.getRangeAt(0);
+
+      if (range.collapsed || range.toString().length === 0) {
+        let node = range.startContainer;
+
+        if (node.nodeType === 3) node = node.parentNode;
+        
+        const nearestSpan = node.closest('span');
+
+        if (nearestSpan && tableView.contains(nearestSpan)) {
+          range = document.createRange(); 
+          range.selectNodeContents(nearestSpan);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else {
+          return;
+        }
+      }
+
+      if (!tableView.contains(range.commonAncestorContainer)) return;
+
+      function findParentSpan() {
+        let node = range.commonAncestorContainer;
+
+        if (node.nodeType === 3) node = node.parentNode;
+        return node.closest('span');
+      }
+
+      function upwrap(el) {
+        const parent = el.parentNode;
+
+        while(el.firstChild) {
+          parent.insertBefore(el.firstChild, el);
+        }
+
+        parent.removeChild(el);
+        parent.normalize();
+      }
+
+      function removeColors(el) {
+        Array.from(el.classList).forEach(c => {
+          if (c.startsWith('colPoint')) {
+            el.classList.remove(c);
+          }
+        });
+      }
+
+      // 빈 span 및 중복 span 정리
+      function cleanupSpans(container) {
+        const spans = container.querySelectorAll('span');
+
+        // 빈 span 제거
+        spans.forEach(span => {
+          if (!span.textContent.trim()) {
+            span.remove();
+          }
+        });
+
+        // 클래스 없는 span 제거
+        spans.forEach(span => {
+          if (span.parentNode) {
+            const hasStyleClass = Array.from(span.classList).some(cls => 
+              cls === 'fontBold' || cls.startsWith('colPoint')
+            );
+            if (!hasStyleClass) upwrap(span);
+          }
+        });
+
+        // 부모와 같은 클래스를 가진 자식 span 병합
+        spans.forEach(span => {
+          if (!span.parentNode) return;
+
+          const parent = span.parentNode;
+
+          if (parent.tagName === 'SPAN') {
+            const parentClasses = Array.from(parent.classList).sort().join(' ');
+            const spanClass = Array.from(span.classList).sort().join(' ');
+
+            if (parentClasses === spanClass && span.textContent === span.innerHTML) {
+              upwrap(span);
+            }
+          }
+        });
+
+        // 인접한 동일 클래스 span 병합
+        const allSpans = container.querySelectorAll('span');
+        allSpans.forEach(span => {
+          if (!span.parentNode) return;
+
+          const next = span.nextSibling;
+
+          if (next && next.tagName === 'SPAN') {
+            const spanClasses = Array.from(span.classList).sort().join(' ');
+            const nextClasses = Array.from(next.classList).sort().join(' ');
+
+            if (spanClasses === nextClasses) {
+              span.innerHTML += next.innerHTML;
+              next.remove();
+            }
+          }
+        });
+      }
+
+      const BOLD_CLASS = 'fontBold';
+
+      // 전체 선택 판단
+      function isFullSelection(parentSpan, range) {
+        if (!parentSpan) return false;
+
+        const rangeStartNode = range.startContainer;
+        const rangeEndNode = range.endContainer;
+
+        let isStart = false;
+
+        if (rangeStartNode === parentSpan) {
+          isStart = range.startOffset === 0;
+        } else if (rangeStartNode.nodeType === 3 && rangeStartNode.parentNode === parentSpan) {
+          isStart = rangeStartNode === parentSpan.firstChild && range.startOffset === 0;
+        } else if (rangeStartNode.parentNode === parentSpan) {
+          isStart = range.startOffset === 0 && rangeStartNode === parentSpan.firstChild;
+        }
+
+        // 끝이 parentSpan의 끝인지
+        let isEnd = false;
+
+        if (rangeEndNode === parentSpan) {
+          isEnd = range.endOffset === parentSpan.childNodes.length;
+        } else if (rangeEndNode.nodeType === 3 && rangeEndNode.parentNode === parentSpan) {
+          isEnd = rangeEndNode === parentSpan.lastChild && range.endOffset === rangeEndNode.length;
+        } else if (rangeEndNode.parentNode === parentSpan) {
+          const lastChild = parentSpan.lastChild;
+          isEnd = rangeEndNode === lastChild && range.endOffset === (lastChild.nodeType === 3 ? lastChild.length : lastChild.childNodes.length);
+        }
+        return isStart && isEnd;
+      }
+
+      // Bold
+      if (type === 'bold') {
+        const parentSpan = findParentSpan();
+
+        // 전체 선택
+        if (parentSpan && isFullSelection(parentSpan, range)) {
+          if (parentSpan.classList.contains(BOLD_CLASS)) {
+            parentSpan.classList.remove(BOLD_CLASS);
+          } else {
+            parentSpan.classList.add(BOLD_CLASS);
+          }
+
+          if (!parentSpan.classList.length) {
+            upwrap(parentSpan);
+          }
+
+          cleanupSpans(tableView);
+          return;
+        }
+        
+        // 부분 선택
+        if (parentSpan && !isFullSelection(parentSpan, range)) {
+          const parentHasBold = parentSpan.classList.contains(BOLD_CLASS);
+
+          // 1. ranage 앞/뒷부분 분리
+          const beforeRange = document.createRange();
+          beforeRange.setStart(parentSpan, 0);
+          beforeRange.setEnd(range.startContainer, range.startOffset);
+
+          const beforeFragment = beforeRange.cloneContents();
+
+          const afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEnd(parentSpan, parentSpan.childNodes.length);
+
+          const afterFragment = afterRange.cloneContents();
+
+          // 2. 중간 부분 추출
+          const selectedFragment = range.extractContents();
+
+          //3. span 생성(앞/중간)
+          parentSpan.innerHTML = '';
+          parentSpan.appendChild(beforeFragment);
+
+          const middleSpan = document.createElement('span');
+
+          // 4. 부모클래스 복사, bold 토글
+          Array.from(parentSpan.classList).forEach(cls => {
+            if (!cls.startsWith('font')) {
+              middleSpan.classList.add(cls);
+            }
+          });
+
+          if (!parentHasBold) {
+            middleSpan.classList.add(BOLD_CLASS);
+          }
+
+          const nestedSpans = selectedFragment.querySelectorAll('span');
+          nestedSpans.forEach(span => {
+            if (parentHasBold) {
+              span.classList.remove(BOLD_CLASS);
+            } else {
+              span.classList.add(BOLD_CLASS);
+            }
+          });
+          middleSpan.appendChild(selectedFragment);
+
+          // 5. 뒷부분
+          const afterSpan = document.createElement('span');
+          afterSpan.className = parentSpan.className;
+          afterSpan.appendChild(afterFragment);
+
+          const grandParent = parentSpan.parentNode;
+          const nextSibling = parentSpan.nextSibling;
+          
+          if (nextSibling) {
+            grandParent.insertBefore(middleSpan, nextSibling);
+            grandParent.insertBefore(afterSpan, nextSibling);
+          } else {
+            grandParent.appendChild(middleSpan);
+            grandParent.appendChild(afterSpan);
+          }
+
+          if (!parentSpan.textContent.trim()) {
+            parentSpan.remove();
+          }
+
+          if (!middleSpan.classList.length) {
+            upwrap(middleSpan);
+          }
+
+          if (!afterSpan.textContent.trim()) {
+            afterSpan.remove();
+          }
+
+          cleanupSpans(tableView);
+          sel.removeAllRanges();
+
+          if (middleSpan.parentNode) {
+            sel.selectAllChildren(middleSpan);
+          }
+          return;
+        }
+
+        const newSpan = document.createElement('span');
+        newSpan.className = BOLD_CLASS;
+        newSpan.appendChild(range.extractContents());
+        range.insertNode(newSpan);
+
+        cleanupSpans(tableView);
+
+        sel.removeAllRanges();
+        sel.selectAllChildren(newSpan);
+        return;
+      }
+
+      // 컬러
+      if (type === 'color') {
+        const parentSpan = findParentSpan();
+
+        if (parentSpan && isFullSelection(parentSpan, range)) {
+          const nestedSpans = parentSpan.querySelectorAll('span');
+
+          if (parentSpan.classList.contains(className)) {
+            parentSpan.classList.remove(className);
+            nestedSpans.forEach(span => span.classList.remove(className));
+          } else {
+            removeColors(parentSpan);
+            parentSpan.classList.add(className);
+            nestedSpans.forEach(span => {
+              removeColors(span);
+              span.classList.add(className);
+            });
+          }
+          cleanupSpans(tableView);
+          return;
+        }
+
+        if (parentSpan && !isFullSelection(parentSpan, range)) {
+          const parentHasColor = parentSpan.classList.contains(className);
+          const beforeRange = document.createRange();
+
+          beforeRange.setStart(parentSpan, 0)
+          beforeRange.setEnd(range.startContainer, range.startOffset);
+
+          const beforeFragment = beforeRange.cloneContents();
+          const afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEnd(parentSpan, parentSpan.childNodes.length);
+
+          const afterFragment = afterRange.cloneContents();
+          const selectedFragment = range.extractContents();
+
+          parentSpan.innerHTML = '';
+          parentSpan.appendChild(beforeFragment);
+
+          const middleSpan = document.createElement('span');
+          Array.from(parentSpan.classList).forEach(cls => {
+            if (cls.startsWith('font')) {
+              middleSpan.classList.add(cls);
+            }
+          });
+
+          if (!parentHasColor) {
+            middleSpan.classList.add(className);
+          }
+
+          const nestedSpans = selectedFragment.querySelectorAll('span');
+          nestedSpans.forEach(span => {
+            if (parentHasColor) {
+              span.classList.remove(className);
+            } else {
+              removeColors(span);
+              span.classList.add(className);
+            }
+          });
+
+          middleSpan.appendChild(selectedFragment);
+
+          const afterSpan = document.createElement('span');
+          afterSpan.className = parentSpan.className;
+          afterSpan.appendChild(afterFragment);
+
+          const grandParent = parentSpan.parentNode;
+          const nextSibling = parentSpan.nextSibling;
+
+          if (nextSibling) {
+            grandParent.insertBefore(middleSpan, nextSibling);
+            grandParent.insertBefore(afterSpan, nextSibling);
+          } else {
+            grandParent.appendChild(middleSpan);
+            grandParent.appendChild(afterSpan);
+          }
+
+          if (!parentSpan.textContent.trim()) {
+            parentSpan.remove();
+          }
+          if (!middleSpan.textContent.trim()) {
+            parentSpan.remove();
+          }
+          if (!afterSpan.textContent.trim()) {
+            afterSpan.remove();
+          }
+
+          cleanupSpans(tableView);
+
+          sel.removeAllRanges();
+
+          if (middleSpan.parentNode) {
+            sel.selectAllChildren(middleSpan);
+          }
+          return;
+        }
+
+        const newSpan = document.createElement('span');
+        newSpan.className = className;
+        newSpan.appendChild(range.extractContents());
+        range.insertNode(newSpan);
+        cleanupSpans(tableView);
+        sel.removeAllRanges();
+        sel.selectAllChildren(newSpan);
+      }
+    }
+
+    function syncCodeFromTable() {
+      const tableClone = tableView.cloneNode(true);
+      tableClone.querySelectorAll('.active-span').forEach(span => {
+        span.classList.remove('active-span');
+      });
+
+      // fontBold -> style
+      tableClone.querySelectorAll('span').forEach(span => {
+        const strong = document.createElement('strong');
+        strong.innerHTML = span.innerHTML;
+        if (span.classList.contains('fontBold')) {
+          strong.classList = span.classList;
+          strong.classList.remove('fontBold');
+          span.replaceWith(strong);
+
+          if (strong.classList.length == 0) {
+            strong.removeAttribute('class');
+          }
+        }
+        return;
+      });
+      const tableHTML = tableClone.innerHTML;
+      const fullHTML = `
+<!DOCTYPE html>
+<head>
+  <title>${pageTitle}</title>
+</head>
+<body>
+  <div class="boxImg">
+    <img src="img/${imgUrl}.jpg" alt="" />
+  </div>
+  ${tableHTML}
+</body>
+</html>
+      `;
+      codeView.textContent = fullHTML;
+    }
+
+    function makeCode() {
+      tableConts.forEach(cont => {
+        cont.querySelectorAll('input, textarea, .add-input-btn, .remove-input-btn').forEach(el => {
+          el.disabled = !cont.classList.contains('is-active') ? true : false
+        });
+      });
+
+      // 타이틀
+      const isOpt = document.querySelector('#titleOption:checked');
+      const title = document.querySelector('input[name="title"]:checked').value;
+      const productNum = document.getElementById('productNum').value;
+      let tableCaption;
+
+      pageTitle = `${isOpt ? isOpt.value : ''} ${title.toUpperCase()} ${productNum ? productNum : '00000'}호 상세설명`;
+      imgUrl = `img_${title}_${productNum ? productNum : '00000'}`;
+
+      const groupA = tableConts[0];
+      const groupB = [tableConts[1], tableConts[2], tableConts[3]];
+
+      const Aactive = groupA.classList.contains('is-active');
+      const Bactive = groupB.filter(c => c.classList.contains('is-active'));
+
+      let tableHTML = '';
+
+      if (Aactive) {
+        groupB.forEach(b => b.classList.remove('is-active'));
+        const title = groupA.querySelector('.title input').value;
+        const t1 = groupA.querySelectorAll('textarea')[0].value;
+        const t2 = groupA.querySelectorAll('textarea')[1].value;
+
+        tableHTML += `
+        <table class="tblH marT40" summary="이 테이블은 구분0의 조건/비율로 구성되어 있습니다.">
+          <caption>테이블 설명</caption>
+          <colgroup>
+            <col width="75%" />
+            <col width="25%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" colspan="2">${title}</th>
+            </tr>
+          </thead>
+          <tbody>`;
+        const blocks = groupA.querySelectorAll('.input-block');
+
+        blocks.forEach((block, idx) => {
+          const t1 = block.querySelectorAll('textarea')[0].value;
+          const t2 = block.querySelectorAll('textarea')[1].value;
+
+          tableHTML += `
+          </tbody>
+            <tr>
+                <td class="t_left">${t1.replace(/\n/g,"<br />")}</td>
+                <td class="colPoint03">${t2.replace(/\n/g,"<br />")}</td>
+            </tr>`;
+        });
+      }
+
+      if (Bactive.length > 0) {
+        tableCaption = Bactive.map(x => x.querySelector('.title input').value).join(', ');
+        tableHTML += `<table class="tblH marT40" summary="이 테이블은 구분(${tableCaption}) 별 조건, 비율 정보로 구성되어 있습니다.">
+        <caption>테이블 설명</caption>
+        <colgroup>
+          <col width="15%">
+          <col width="*">
+          <col width="25%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">구분</th>
+            <th scope="col">조건</th>
+            <th scope="col">비율</th>
+          </tr>
+        </thead>
+        <tbody>
+        `;
+        Bactive.forEach(cont => {
+          const title = cont.querySelector('.title input').value;
+          const blocks = cont.querySelectorAll('.input-block');
+
+          blocks.forEach((block, idx) => {
+            const t1 = block.querySelectorAll('textarea')[0].value;
+            const t2 = block.querySelectorAll('textarea')[1].value;
+
+            tableHTML += `<tr>`;
+            if (idx === 0) {
+              tableHTML += `
+            <td scope="row"${blocks.length !==1 ? ` rowspan="${blocks.length}"` : ''}>${title}</td>
+              `
+            };
+          tableHTML += `<td class="t_left${idx === 0 ? '' : ' lineL'}">${t1.replace(/\n/g,"<br />")}</td>
+            <td class="colPoint03">${t2.replace(/\n/g,"<br />")}</td>
+          </tr>
+          `;
+          });
+        });
+      }
+
+    tableHTML += `</tbody>
+      </table>`;
+
+      const estDate = document.querySelector('.is-active .est-date textarea');
+      if (estDate) {
+    tableHTML += `<p class="caution">평가일자<br />
+      ${estDate.value.replace(/\n/g, '<br />')}
+    </p>
+        `;
+      }
+
+      // == 전체 HTML 문서 생성 ==
+      const fullHTML =`
+<!DOCTYPE html>
+<head>
+  <title>${pageTitle}</title>
+</head>
+<body>
+  <div class="boxImg">
+    <img src="img/${imgUrl}.jpg" alt="" />
+  </div>
+  ${tableHTML}
+</body>
+</html>
+      `;
+
+      tableView.innerHTML = tableHTML;
+      codeView.textContent = fullHTML;
+    };
+    makeCode();
+
+    // 코드 복사하기
+    const copyBtn = document.getElementById('copyBtn');
+
+    copyBtn.addEventListener('click', async () => {
+      const text = codeView.textContent;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('복사되었습니다.');
+      } catch {
+        alert('복사 실패');
+      }
+    });
+
+    async function saveFile() {
+      const html = codeView.textContent;
+
+      if (window.showSaveFilePicker) {
+        const handle = await showSaveFilePicker({ suggestedName: 'elsSample.html' });
+        const w = await handle.createWritable();
+
+        await w.write(html);
+        await w.close();
+      } else {
+        const blob = new Blob([html], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'elsSample.html';
+        a.click();
+      }
+    }
+
+    // 다운로드
+    const saveBtn = document.getElementById('saveHtmlBtn');
+    saveBtn.addEventListener('click', saveFile);
+  </script>
+</body>
+</html>
